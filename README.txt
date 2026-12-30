@@ -34,8 +34,51 @@ when filters change. Use Pick another album to draw a different release
 when more than one is eligible. It will not immediately repeat the same
 entry unless there is only one qualifying release.
 
-UPDATING THE COLLECTION FROM EXCEL
-----------------------------------
+UPDATING FROM GOOGLE SHEETS (RECOMMENDED)
+----------------------------------------
+The Google Sheet is only accessed when requested. Normal browsing still
+uses index.html and albums.js directly, without a web server or internet.
+The Google Sheet updater uses Node.js 18+ and a temporary server bound to
+127.0.0.1 only. It starts for the update and exits after saving (or clicking
+Close updater). No npm packages are required.
+
+One-time Google OAuth setup:
+1. At https://console.cloud.google.com/ create/select your own Cloud project.
+2. In APIs & Services > Library enable the Google Sheets API.
+3. In Google Auth Platform configure Branding and Audience. For a personal
+   Google account, choose External and add your Google account as a test user.
+   In Data Access add the Google Sheets read-only scope:
+   https://www.googleapis.com/auth/spreadsheets.readonly
+4. In Clients create an OAuth client of type Desktop app and download its
+   JSON credentials. Do not share the credentials or publish them online.
+5. Double-click Update Google Sheet.cmd in this folder. In the updater,
+   select the downloaded Desktop OAuth client JSON and click Connect to Google.
+   Sign into Google and approve the read-only permission.
+   The OAuth client and refresh token are saved in your local user settings
+   (Windows: %LOCALAPPDATA%\MusicLibrary). They are not embedded in the site
+   or stored in the website folder. They are local files, not encrypted by
+   the app; protect your Windows user account. If a testing-mode refresh
+   token expires, click Connect to Google again.
+
+Each time you update:
+1. Double-click Update Google Sheet.cmd. On other desktop OSs, run
+   node google-updater.mjs from the website folder.
+2. Your Google Sheet is preselected. You can enter another private Google
+   Sheets URL you have permission to read. Click Preview update.
+3. Review new, changed, removed and linked releases, then select Save updated
+   library. The updater saves albums.js in this folder; the previous file
+   is retained as albums.js.backup. No covers or Google Sheets data are changed.
+4. Refresh the original index.html page to see the updated collection.
+
+The selected Google Sheet must contain a Music Library tab with the original
+collection headers. An optional Drive Links tab and/or Google Drive column
+is processed as in the Excel import. Google Sheets formulas are read as
+evaluated values. For links, use full URL values rather than custom hyperlink
+label text. You can disconnect the locally saved Google session in the updater,
+and revoke the app's access from your Google Account if desired.
+
+UPDATING THE COLLECTION FROM EXCEL (ALTERNATIVE)
+-----------------------------------------------
 1. Click Update library in the website and select your updated .xlsx file.
 2. Review the preview of added, changed, removed and restored releases.
 3. Click Save updated library and choose the folder containing the current

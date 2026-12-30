@@ -173,6 +173,51 @@ async function readWorkbook(buffer){
  }
  fail('Could not find the Music Library columns (artist, album, tracks, CD, digital, vinyl formats and tape).');
 }
+// Google Sheets values API returns evaluated values, one array per row.
+function readSheetRows(musicRows,linkRows=null){
+ if(!Array.isArray(musicRows)||(linkRows!==null&&!Array.isArray(linkRows)))fail('Invalid spreadsheet response.');
+ const links=new Map();
+ if(linkRows!==null){
+  let columns=null,urlHeader;
+  for(const values of linkRows){
+   if(!Array.isArray(values))continue;
+   if(!columns){const names=columnMap(values),header=linkColumn(names,true);if(names.has('artist')&&names.has('album')&&header){columns=names;urlHeader=header}continue}
+   const artist=String(values[columns.get('artist')]??''),title=String(values[columns.get('album')]??''),url=safeDriveUrl(values[columns.get(urlHeader)]);
+   if(!artist.trim()||!title.trim()||!url)continue;
+   const k=driveKey(artist,title);if(!links.has(k))links.set(k,new Set());links.get(k).add(url);
+  }
+  if(!columns)fail('The Drive Links tab needs Artist, Album and Google Drive columns.');
+ }
+ let cols=null,urlHeader,ambiguous=0;
+ const albums=[];
+ for(let row=0;row<musicRows.length;row++){
+  const values=musicRows[row];if(!Array.isArray(values))continue;
+  if(!cols){const names=columnMap(values);if(required.every(key=>names.has(key))){cols=names;urlHeader=linkColumn(names)}continue}
+  const get=key=>String(values[cols.get(key)]??'');
+  const artist=get('artist'),title=get('album');
+  if(!artist.trim()&&!title.trim())continue;
+  if(!artist.trim()||!title.trim())fail('Missing artist or album title on row '+(row+1)+'.');
+  const rawTracks=get('tracks').trim(),tracks=rawTracks===''?null:Number(rawTracks);
+  if(tracks!==null&&(!Number.isSafeInteger(tracks)||tracks<0))fail('Invalid track count on row '+(row+1)+'.');
+  const formats=[];
+  for(const [key,label] of FORMAT_COLUMNS){
+   const value=get(key).trim().toUpperCase();
+   if(value==='P')formats.push(label);
+   else if(value&&!['0','FALSE'].includes(value))fail('Unexpected format marker in '+label+' on row '+(row+1)+'. Use P for an owned format or leave it blank.');
+  }
+  const album={artist,title,tracks,formats};
+  if(urlHeader||linkRows!==null){
+   const direct=urlHeader?safeDriveUrl(get(urlHeader)):'',candidates=links.get(driveKey(artist,title));
+   if(formats.includes('Digital')&&!direct&&candidates?.size>1)ambiguous++;
+   album.driveUrl=formats.includes('Digital')?(direct||(candidates?.size===1?[...candidates][0]:'')):'';
+  }
+  albums.push(album);
+ }
+ if(!cols)fail('Could not find the Music Library columns (artist, album, tracks, CD, digital, vinyl formats and tape).');
+ if(!albums.length)fail('No album rows found. Your existing collection has not been changed.');
+ Object.defineProperty(albums,'driveDiagnostics',{value:{ambiguous},enumerable:false});
+ return albums;
+}
 function normalState(value){
  if(Array.isArray(value))return {version:2,albums:value,retired:[],nextId:1};
  if(value&&value.version===2&&Array.isArray(value.albums)&&Array.isArray(value.retired)&&Number.isSafeInteger(value.nextId)&&value.nextId>0)return value;
@@ -209,5 +254,5 @@ function parseData(text){
  if(!match)fail('The selected folder does not contain a recognised library data file.');
  return normalState(JSON.parse(match[1]));
 }
-root.LibraryImporter={readWorkbook,normalState,reconcile,serialise,parseData,safeDriveUrl};
+root.LibraryImporter={readWorkbook,readSheetRows,normalState,reconcile,serialise,parseData,safeDriveUrl};
 })(typeof window==='undefined'?globalThis:window);

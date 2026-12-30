@@ -104,6 +104,8 @@
 #randomCard .metadata{margin-top:0;gap:7px}
 #randomCard .tag{font-size:12px;padding:5px 10px}
 @media(max-width:640px){.random-toolbar{flex-wrap:wrap;align-items:flex-start}.random-toolbar h2{font-size:23px}#randomNext{flex:1;white-space:nowrap}#randomCard .album{grid-template-columns:1fr;max-width:440px;margin:auto}#randomCard .info{padding:20px}#randomCard .album h2{font-size:26px}#randomCard .artist{font-size:17px;margin-bottom:14px}}
+
+.source-options{margin-bottom:12px}.source-choice{border:1px solid var(--line);border-radius:8px;padding:12px;margin:10px 0}.source-choice p{font-size:13px;margin:5px 0 8px!important}.source-choice a{font-size:13px;color:var(--accent)}.source-choice a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -137,7 +139,7 @@
 </main>
 <dialog id="importDialog" aria-labelledby="importTitle">
  <div class="import-title"><h2 id="importTitle">Update library</h2><button id="importClose" type="button" aria-label="Close update library">×</button></div>
- <p>Select your updated Excel workbook (.xlsx). Matching covers are retained. An optional Drive Links tab or Google Drive column adds links to digital releases.</p>
+ <div class="source-options"><div class="source-choice"><strong>Google Sheet (default)</strong><p>Run <b>Update Google Sheet.cmd</b> in this website folder to open the automatic updater. Your Music Library Google Sheet is preselected and existing artwork is retained.</p><a href="https://docs.google.com/spreadsheets/d/1z_R_TKe_zoFspoPSHwIpwLOlwg0a4X_99RayWec-2a4" target="_blank" rel="noopener noreferrer">View the default Google Sheet ↗</a></div><div class="source-choice"><strong>Excel file (alternative)</strong><p>Import a local workbook instead. Matching covers and Drive links are retained.</p></div></div>
  <label for="importFile">Music Library spreadsheet</label><input id="importFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
  <div id="importSummary" class="import-summary" hidden></div>
  <p id="importStatus" role="status" aria-live="polite">Choose a spreadsheet to preview changes.</p>

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Music Library — Google Sheet updater</title>
+<style>
+:root{color-scheme:dark;--bg:#141513;--surface:#1d1e1b;--line:#363830;--text:#f4f2e9;--muted:#a6a79e;--accent:#dfbd83;--ink:#161813}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}main{max-width:760px;margin:0 auto;padding:clamp(18px,5vw,54px) 18px}header{margin-bottom:25px}h1{font-size:clamp(28px,5vw,40px);line-height:1.12;letter-spacing:-1px;margin:0 0 8px}h2{font-size:18px;line-height:1.25;margin:0 0 12px}p{margin:8px 0 14px;color:var(--muted)}section{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:14px}label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}input,button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;background:#171815;min-height:44px;padding:0 12px}input{width:100%;min-width:0}input[type=file]{padding:8px;font-size:13px}button{cursor:pointer;white-space:nowrap}button.primary{background:var(--accent);border-color:var(--accent);color:var(--ink);font-weight:700}button:hover:not(:disabled){border-color:var(--accent)}button:disabled{opacity:.45;cursor:not-allowed}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row button{min-width:0}.status{border:1px solid var(--line);border-radius:8px;background:#23251f;padding:12px;color:var(--text);font-size:14px;overflow-wrap:anywhere}.status.error{color:#ffc2b7;border-color:#795043}.connected{color:#b5d1bf;font-size:14px;font-weight:600}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}.stat{border:1px solid var(--line);background:#242521;padding:12px;border-radius:8px}.stat strong{display:block;font-size:23px;font-variant-numeric:tabular-nums;line-height:1.2}.stat span{font-size:12px;color:var(--muted)}.sheet-title{font-size:14px;color:var(--accent);overflow-wrap:anywhere;margin:0 0 12px}.small{font-size:13px}a{color:var(--accent)}[hidden]{display:none!important}@media(max-width:480px){section{padding:15px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.row button{flex:1}}
+</style></head><body><main>
+<header><h1>Update Music Library</h1><p>Import the current Google Sheet into your local collection. Existing album covers and matching release IDs are preserved.</p></header>
+<section id="account"><h2>Google connection</h2><div id="connectionState" role="status" class="connected"></div>
+<div id="setup" hidden><p>One-time setup: create a Desktop OAuth client with the Google Sheets API enabled, then select its downloaded JSON file. See README.txt for the setup steps.</p>
+<label for="credentials">Desktop OAuth client JSON</label><input id="credentials" type="file" accept=".json,application/json"></div>
+<div class="row" style="margin-top:12px"><button id="connect" class="primary" type="button">Connect to Google</button><button id="disconnect" type="button" hidden>Disconnect</button></div>
+<p class="small">Authorisation is read-only. Google credentials are stored in your local user settings, not in your website folder.</p></section>
+<section><h2>Spreadsheet</h2><label for="sheet">Google Sheet URL</label><input type="url" id="sheet" value="https://docs.google.com/spreadsheets/d/1z_R_TKe_zoFspoPSHwIpwLOlwg0a4X_99RayWec-2a4" spellcheck="false" autocomplete="off">
+<div class="row" style="margin-top:12px"><button id="preview" type="button" class="primary">Preview update</button></div></section>
+<section id="review" hidden><h2>Review changes</h2><p class="sheet-title" id="sheetTitle"></p><div id="counts" class="grid"></div><p id="warning" hidden></p><div class="row"><button id="save" class="primary" type="button">Save updated library</button></div><p class="small">Saving replaces albums.js in this website folder and keeps a local backup. The temporary updater closes after saving.</p></section>
+<p id="status" class="status" role="status" aria-live="polite">Starting updater…</p><div class="row"><button id="close" type="button">Close updater</button></div>
+</main><script>
+'use strict';
+const $=id=>document.getElementById(id);
+const fragment=new URLSearchParams(location.hash.slice(1));
+let key=fragment.get('session')||sessionStorage.getItem('musicUpdaterSession')||'';
+if(key){sessionStorage.setItem('musicUpdaterSession',key);history.replaceState(null,'',location.pathname)}
+let current=null,previewId=null,busy=false,finished=false;
+const msg=(text,bad=false)=>{$('status').textContent=text;$('status').classList.toggle('error',bad)};
+async function api(path,body={}){
+ const res=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Music-Session':key},body:JSON.stringify(body)});
+ const data=await res.json();if(!res.ok)throw Object.assign(new Error(data.error||'Update failed.'),{status:res.status});
+ return data;
+}
+function refreshControls(){
+ const configured=!!current?.configured,connected=!!current?.connected;
+ $('setup').hidden=configured;$('connectionState').textContent=connected?'Connected to Google':configured?'OAuth client ready — connect your Google account.':'Google authentication has not been set up.';
+ $('connect').disabled=busy||!configured||finished;$('connect').textContent=connected?'Reconnect to Google':'Connect to Google';
+ $('disconnect').hidden=!connected;$('disconnect').disabled=busy||finished;$('credentials').disabled=busy||finished;
+ $('sheet').disabled=busy||finished;$('preview').disabled=busy||!connected||finished;$('save').disabled=busy||!previewId||finished;$('close').disabled=busy||finished;
+}
+function setBusy(value){busy=value;refreshControls()}
+function clearPreview(){previewId=null;$('review').hidden=true;refreshControls()}
+async function init(){
+ if(!key){msg('This page must be opened by the Update Google Sheet launcher.',true);finished=true;refreshControls();return}
+ setBusy(true);
+ try{current=await api('status');$('sheet').value=sessionStorage.getItem('musicSheetDraft')||current.defaultSheet;msg(current.notice||(current.connected?'Ready to preview your Google Sheet.':'Connect to Google to continue.'))}
+ catch(e){msg(e.message,true)}finally{setBusy(false)}
+}
+$('credentials').onchange=async()=>{const file=$('credentials').files[0];if(!file)return;setBusy(true);clearPreview();try{if(file.size>256*1024)throw new Error('Select a Desktop OAuth client JSON file.');current=await api('credentials',{client:JSON.parse(await file.text())});msg('OAuth client saved. Connect to Google.')}catch(e){msg(e.message,true)}finally{setBusy(false)}};
+$('connect').onclick=async()=>{setBusy(true);clearPreview();try{sessionStorage.setItem('musicSheetDraft',$('sheet').value);const result=await api('connect');location.href=result.url}catch(e){msg(e.message,true);setBusy(false)}};
+$('disconnect').onclick=async()=>{setBusy(true);clearPreview();try{current=await api('disconnect');msg('Disconnected. You can connect again at any time.')}catch(e){msg(e.message,true)}finally{setBusy(false)}};
+$('sheet').oninput=clearPreview;
+$('preview').onclick=async()=>{clearPreview();setBusy(true);msg('Reading Google Sheet and matching releases…');
+ try{
+  const result=await api('preview',{sheet:$('sheet').value});previewId=result.previewId;
+  const s=result.summary;$('sheetTitle').textContent=result.title;$('counts').replaceChildren();
+  for(const [label,value] of [['Total releases',s.total],['New releases',s.added],['Updated details',s.updated],['Removed releases',s.removed],['Restored releases',s.restored],['Unchanged',s.unchanged],['Digital with Drive links',s.linked],['Digital without Drive links',s.unlinked]]){
+   const d=document.createElement('div'),n=document.createElement('strong'),t=document.createElement('span');d.className='stat';n.textContent=value.toLocaleString('en-GB');t.textContent=label;d.append(n,t);$('counts').append(d);
+  }
+  $('warning').hidden=!s.ambiguous;$('warning').textContent=s.ambiguous?String(s.ambiguous)+' ambiguous Drive matches were left without links.':'';
+  $('review').hidden=false;msg('Review the changes before saving.');sessionStorage.setItem('musicSheetDraft',$('sheet').value);
+ }catch(e){if(e.status===401){current={...current,connected:false};msg(e.message,true)}else msg(e.message,true)}finally{setBusy(false)}
+};
+$('save').onclick=async()=>{if(!previewId)return;setBusy(true);try{const result=await api('save',{previewId});finished=true;previewId=null;msg(result.message+' You can close this page.');$('review').hidden=true;sessionStorage.removeItem('musicUpdaterSession');sessionStorage.removeItem('musicSheetDraft')}catch(e){if(e.status===409)clearPreview();msg(e.message,true)}finally{setBusy(false)}};
+$('close').onclick=async()=>{setBusy(true);try{await api('close');finished=true;msg('Updater closed. You can close this browser tab.');sessionStorage.removeItem('musicUpdaterSession');sessionStorage.removeItem('musicSheetDraft')}catch(e){msg(e.message,true)}finally{setBusy(false)}};
+init();
+</script></body></html>
