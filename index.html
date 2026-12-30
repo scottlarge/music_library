@@ -116,6 +116,7 @@
 </section>
 <div id="empty" class="empty" hidden><strong>No matching releases</strong>Try another search or clear your filters.</div>
 <footer class="footer" id="pagination"><div class="page-controls"><button id="prev" aria-label="Previous page">‹ Previous</button><span id="page"></span><button id="next" aria-label="Next page">Next ›</button></div><div class="page-size"><label for="pageSize">Per page</label><select id="pageSize"><option>24</option><option selected>48</option><option>96</option><option>192</option></select></div></footer>
+<p id="preferencesUnavailable" class="hint" role="status" hidden>Browser storage is unavailable. Filters will work, but may not be remembered after closing the page.</p>
 <p class="hint">Artwork is read from the local covers folder. Missing covers are shown with a record placeholder. See README.txt to download or add artwork.</p>
 </main>
 <script src="albums.js"></script>
@@ -150,6 +151,28 @@ function refreshMetadata(){
 let page=1,view='grid',matches=[],mode='collection',carouselArtists=[],artistGroups=new Map(),currentArtist='',carouselIndex=0,randomAlbumId=null;
 function selectedFormats(){return [...formatBoxes].filter(([,box])=>box.checked).map(([format])=>format)}
 function formatMatches(a,selected,matchAny){return selected.length===0||(matchAny?selected.some(f=>hasFormat(a,f)):selected.every(f=>hasFormat(a,f)))}
+const PREFS_KEY='music-library.preferences.v1';
+const allowedSorts=['artist','artistDesc','title','titleDesc','tracksDesc','tracks'];
+const allowedPageSizes=['24','48','96','192'];
+function storageUnavailable(){$('preferencesUnavailable').hidden=false}
+function savePreferences(){
+ const preferences={search:$('search').value,artist:$('artist').value,formats:selectedFormats(),matchAny:$('matchAny').checked,sort:$('sort').value,view,pageSize:$('pageSize').value};
+ try{window.localStorage.setItem(PREFS_KEY,JSON.stringify(preferences));$('preferencesUnavailable').hidden=true}catch(e){storageUnavailable()}
+}
+function restorePreferences(){
+ let p;
+ try{const raw=window.localStorage.getItem(PREFS_KEY);if(!raw)return;p=JSON.parse(raw)}catch(e){return}
+ if(!p||typeof p!=='object'||Array.isArray(p))return;
+ if(typeof p.search==='string')$('search').value=p.search;
+ if(typeof p.artist==='string'&&data.some(a=>a.artist===p.artist))$('artist').value=p.artist;
+ const selected=Array.isArray(p.formats)?p.formats:[];
+ for(const [f,box] of formatBoxes)box.checked=selected.includes(f);
+ $('matchAny').checked=p.matchAny===true;$('matchAll').checked=!$('matchAny').checked;
+ if(allowedSorts.includes(p.sort))$('sort').value=p.sort;
+ if(allowedPageSizes.includes(p.pageSize))$('pageSize').value=p.pageSize;
+ if(p.view==='list'||p.view==='grid')view=p.view;
+ $('gridBtn').setAttribute('aria-pressed',String(view==='grid'));$('listBtn').setAttribute('aria-pressed',String(view==='list'));
+}
 function updateFormatSummary(){
  const selected=selectedFormats(),text=selected.length?(selected.length<=2?selected.join($('matchAny').checked?' or ':' + '):`${selected.length} formats selected`):'All formats';
  $('formatSummary').textContent=text;$('formatSummary').title=text;
@@ -176,6 +199,7 @@ function albumCard(a){
 function filter(){
  const words=mode==='random'?[]:normal($('search').value).trim().split(/\s+/).filter(Boolean), artist=mode==='collection'?$('artist').value:'', selected=selectedFormats(), matchAny=$('matchAny').checked, sort=$('sort').value;
  updateFormatSummary();
+ savePreferences();
  matches=data.filter(a=>(!artist||a.artist===artist)&&formatMatches(a,selected,matchAny)&&words.every(w=>normal(a.artist+' '+a.title).includes(w)));
  if(mode==='random'){renderRandom();return}
  const byArtist=(a,b)=>collator.compare(a.artist,b.artist)||collator.compare(a.title,b.title);
@@ -244,8 +268,8 @@ $('formatDone').onclick=()=>{$('formatPicker').open=false;$('formatPicker').quer
 document.addEventListener('click',e=>{if(!$('formatPicker').contains(e.target))$('formatPicker').open=false});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('formatPicker').open){$('formatPicker').open=false;$('formatPicker').querySelector('summary').focus()}});
 $('clear').onclick=()=>{if(mode!=='random'){$('search').value='';$('artist').value=''}clearFormats()};
-$('pageSize').onchange=()=>{page=1;render()};$('prev').onclick=()=>{page--;render();$('resultCount').scrollIntoView({block:'start'})};$('next').onclick=()=>{page++;render();$('resultCount').scrollIntoView({block:'start'})};
-function setView(v){view=v;$('gridBtn').setAttribute('aria-pressed',String(v==='grid'));$('listBtn').setAttribute('aria-pressed',String(v==='list'));render()}
+$('pageSize').onchange=()=>{page=1;savePreferences();render()};$('prev').onclick=()=>{page--;render();$('resultCount').scrollIntoView({block:'start'})};$('next').onclick=()=>{page++;render();$('resultCount').scrollIntoView({block:'start'})};
+function setView(v){view=v;$('gridBtn').setAttribute('aria-pressed',String(v==='grid'));$('listBtn').setAttribute('aria-pressed',String(v==='list'));savePreferences();render()}
 $('gridBtn').onclick=()=>setView('grid');$('listBtn').onclick=()=>setView('list');
 $('artistPrev').onclick=()=>moveArtist(-1);$('artistNext').onclick=()=>moveArtist(1);
 $('artistJump').onchange=()=>{const idx=carouselArtists.indexOf($('artistJump').value);if(idx>=0){carouselIndex=idx;renderArtist()}};
@@ -290,7 +314,7 @@ $('artistBrowser').addEventListener('touchend',e=>{
  const step=swipeDirection(start,touch);if(step)moveArtist(step);
 },{passive:true});
 
-refreshMetadata();route();
+refreshMetadata();restorePreferences();route();
 </script>
 </body>
 </html>

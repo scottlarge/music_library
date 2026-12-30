@@ -17,7 +17,12 @@ Use the Formats dropdown to select multiple formats. By default all selected
 formats must be present on the same release (e.g. Vinyl + Digital). Choose
 "Any selected format" to see either format instead. Vinyl (any type) covers
 all vinyl categories, while the individual vinyl options allow precise
-filtering. Search and format filters apply to all browsing pages.
+filtering. Search and format filters apply to all browsing pages. The website remembers the
+search, artist and format filters, all/any matching mode, sort order, grid/list
+view and page size in browser local storage. Clear filters resets the filters;
+view and sorting preferences remain. Saved preferences apply only in the same
+browser/profile and site location. If local storage is blocked or cleared
+(including some private browsing modes), the site starts with defaults.
 
 Select Artist carousel to browse one artist at a time. Use Previous/Next
 artist, the artist dropdown, or the left/right arrow keys when focus is not
