@@ -58,28 +58,10 @@
 @media(max-width:900px){.controls.carousel-mode{grid-template-columns:repeat(2,minmax(0,1fr))}.format-panel{width:276px;max-width:calc(100vw - 52px);left:auto;right:0}.carousel-mode .format-panel{left:0;right:auto}}
 @media(max-width:500px){.artist-nav{align-items:stretch;flex-direction:column;gap:10px}.artist-nav .jump{max-width:none}.artist-step{justify-content:space-between;gap:4px}.artist-step button{padding:0 9px;font-size:12px}.artist-heading{align-items:flex-start;gap:8px}.artist-album-row .album{flex-basis:min(72vw,245px)}.section-nav button{flex:1;white-space:nowrap}}
 
-#updateLibrary{margin-left:auto;border-color:#77684e;color:var(--accent)}
-#updateLibrary:hover{background:#302a20}
 .artist-heading{touch-action:pan-y}
 .swipe-hint{display:none;margin:7px 0 0;font-size:12px;color:var(--muted)}
 .artist-album-row{touch-action:pan-x pan-y}
-#importDialog{background:var(--surface);color:var(--text);border:1px solid #55564b;border-radius:14px;width:min(100% - 28px,560px);max-height:calc(100% - 28px);padding:24px;box-shadow:0 24px 80px #0009}
-#importDialog::backdrop{background:#090a08b8}
-.import-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
-.import-title h2{font-size:22px;margin:0;letter-spacing:-.3px}
-.import-title button{min-height:32px;padding:0 10px;font-size:18px}
-#importDialog p{color:var(--muted);margin:8px 0 15px}
-#importFile{display:block;padding:10px;min-height:45px;background:var(--bg);width:100%}
-#importFile::file-selector-button{border:1px solid var(--line);border-radius:5px;background:var(--raised);color:var(--text);padding:6px 8px;margin-right:9px;cursor:pointer}
-.import-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
-.import-stat{background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:10px}
-.import-stat strong{display:block;font-size:20px;font-variant-numeric:tabular-nums}
-.import-stat span{font-size:12px;color:var(--muted)}
-.import-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
-#importSave{background:var(--accent);border-color:var(--accent);color:var(--ink);font-weight:650}
-#importStatus{overflow-wrap:anywhere;font-size:13px}
-#importStatus.error{color:#ffb3a5}
-@media(max-width:650px){.section-nav{flex-wrap:wrap}.section-nav button{flex:1}#updateLibrary{margin-left:0}.swipe-hint{display:block}#importDialog{padding:17px}}
+@media(max-width:650px){.section-nav{flex-wrap:wrap}.section-nav button{flex:1}.swipe-hint{display:block}}
 @media(pointer:coarse){.swipe-hint{display:block}}
 
 .tag.digital.drive-link{color:#d5efdb;border-color:#789d80;text-decoration:none;cursor:pointer}
@@ -105,13 +87,12 @@
 #randomCard .tag{font-size:12px;padding:5px 10px}
 @media(max-width:640px){.random-toolbar{flex-wrap:wrap;align-items:flex-start}.random-toolbar h2{font-size:23px}#randomNext{flex:1;white-space:nowrap}#randomCard .album{grid-template-columns:1fr;max-width:440px;margin:auto}#randomCard .info{padding:20px}#randomCard .album h2{font-size:26px}#randomCard .artist{font-size:17px;margin-bottom:14px}}
 
-.source-options{margin-bottom:12px}.source-choice{border:1px solid var(--line);border-radius:8px;padding:12px;margin:10px 0}.source-choice p{font-size:13px;margin:5px 0 8px!important}.source-choice a{font-size:13px;color:var(--accent)}.source-choice a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style>
 </head>
 <body>
 <main class="shell">
 <header class="top"><div class="brand"><div class="record" aria-hidden="true"></div><div><h1>Music Library</h1><p class="subtitle">Your personal record collection</p></div></div><div class="stats" id="stats" aria-label="Collection totals"></div></header>
-<nav class="section-nav" aria-label="Library pages"><button id="collectionTab" type="button" aria-pressed="true">Collection</button><button id="carouselTab" type="button" aria-pressed="false">Artist carousel</button><button id="randomTab" type="button" aria-pressed="false">Random album</button><button id="updateLibrary" type="button">Update library</button></nav>
+<nav class="section-nav" aria-label="Library pages"><button id="collectionTab" type="button" aria-pressed="true">Collection</button><button id="carouselTab" type="button" aria-pressed="false">Artist carousel</button><button id="randomTab" type="button" aria-pressed="false">Random album</button></nav>
 <section id="controls" class="controls" aria-label="Library filters">
 <div id="searchField" class="search-field"><label for="search">Search collection</label><div class="search-wrap"><input id="search" type="search" placeholder="Find an artist or album…" autocomplete="off"></div></div>
 <div id="artistField"><label for="artist">Artist</label><select id="artist"><option value="">All artists</option></select></div>
@@ -137,14 +118,6 @@
 <footer class="footer" id="pagination"><div class="page-controls"><button id="prev" aria-label="Previous page">‹ Previous</button><span id="page"></span><button id="next" aria-label="Next page">Next ›</button></div><div class="page-size"><label for="pageSize">Per page</label><select id="pageSize"><option>24</option><option selected>48</option><option>96</option><option>192</option></select></div></footer>
 <p class="hint">Artwork is read from the local covers folder. Missing covers are shown with a record placeholder. See README.txt to download or add artwork.</p>
 </main>
-<dialog id="importDialog" aria-labelledby="importTitle">
- <div class="import-title"><h2 id="importTitle">Update library</h2><button id="importClose" type="button" aria-label="Close update library">×</button></div>
- <div class="source-options"><div class="source-choice"><strong>Google Sheet (default)</strong><p>Run <b>Update Google Sheet.cmd</b> in this website folder to open the automatic updater. Your Music Library Google Sheet is preselected and existing artwork is retained.</p><a href="https://docs.google.com/spreadsheets/d/1z_R_TKe_zoFspoPSHwIpwLOlwg0a4X_99RayWec-2a4" target="_blank" rel="noopener noreferrer">View the default Google Sheet ↗</a></div><div class="source-choice"><strong>Excel file (alternative)</strong><p>Import a local workbook instead. Matching covers and Drive links are retained.</p></div></div>
- <label for="importFile">Music Library spreadsheet</label><input id="importFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
- <div id="importSummary" class="import-summary" hidden></div>
- <p id="importStatus" role="status" aria-live="polite">Choose a spreadsheet to preview changes.</p>
- <div id="importActions" class="import-actions" hidden><button id="importDownload" type="button">Download albums.js</button><button id="importSave" type="button">Save updated library</button></div>
-</dialog>
 <script src="albums.js"></script>
 <script src="import-library.js"></script>
 <script>
@@ -317,60 +290,6 @@ $('artistBrowser').addEventListener('touchend',e=>{
  const step=swipeDirection(start,touch);if(step)moveArtist(step);
 },{passive:true});
 
-let pendingImport=null,importToken=0,savingImport=false;
-const canSaveFolder=typeof window.showDirectoryPicker==='function';
-function importStatus(message,error=false){$('importStatus').textContent=message;$('importStatus').classList.toggle('error',error)}
-function resetImport(){
- pendingImport=null;importToken++;$('importFile').value='';$('importSummary').hidden=true;$('importActions').hidden=true;
- importStatus('Choose a spreadsheet to preview changes.');
-}
-$('updateLibrary').onclick=()=>{resetImport();$('importDialog').showModal()};
-$('importClose').onclick=()=>{if(!savingImport)$('importDialog').close()};
-$('importDialog').addEventListener('cancel',e=>{if(savingImport)e.preventDefault()});
-$('importDialog').addEventListener('close',()=>{if(!savingImport)resetImport()});
-$('importSave').hidden=!canSaveFolder;
-$('importFile').onchange=async()=>{
- const token=++importToken,file=$('importFile').files[0];pendingImport=null;$('importSummary').hidden=true;$('importActions').hidden=true;
- if(!file){importStatus('Choose a spreadsheet to preview changes.');return}
- importStatus('Reading spreadsheet…');
- try{
-  if(!/\.xlsx$/i.test(file.name)||file.size>32*1024*1024)throw new Error('Choose an .xlsx workbook smaller than 32 MB.');
-  const rows=await LibraryImporter.readWorkbook(await file.arrayBuffer());if(token!==importToken)return;
-  pendingImport=LibraryImporter.reconcile(libraryState,rows);
-  const summary=pendingImport.summary,box=$('importSummary');box.replaceChildren();
-  for(const [label,value] of [['Total releases',summary.total],['New releases',summary.added],['Updated details',summary.updated],['Removed releases',summary.removed],['Restored releases',summary.restored],['Unchanged',summary.unchanged],['Digital with Drive links',summary.linked],['Digital without links',summary.unlinked]]){
-   const stat=elem('div','import-stat');stat.append(elem('strong','',fmt(value)),elem('span','',label));box.append(stat);
-  }
-  box.hidden=false;$('importActions').hidden=false;
-  importStatus((summary.ambiguous?fmt(summary.ambiguous)+' digital releases have ambiguous Drive matches and were left without links. ':'')+'Review the changes, then '+(canSaveFolder?'save to the folder containing index.html and albums.js.':'download albums.js and replace the existing file in your website folder.'));
- }catch(e){if(token===importToken)importStatus(e.message||'Could not read spreadsheet. Your library is unchanged.',true)}
-};
-function toggleImportBusy(busy){savingImport=busy;$('importFile').disabled=busy;$('importClose').disabled=busy;$('importSave').disabled=busy;$('importDownload').disabled=busy}
-$('importSave').onclick=async()=>{
- if(!pendingImport||savingImport)return;
- const next=pendingImport.state;toggleImportBusy(true);
- try{
-  const dir=await window.showDirectoryPicker({id:'music-library-folder',mode:'readwrite'});
-  await dir.getFileHandle('index.html');
-  const handle=await dir.getFileHandle('albums.js'),file=await handle.getFile();
-  const saved=LibraryImporter.parseData(await file.text());
-  if(JSON.stringify(saved)!==JSON.stringify(libraryState))throw new Error('The selected folder contains a different library. Select this website’s folder, or reopen its current index.html before importing.');
-  const writer=await handle.createWritable();
-  try{await writer.write(LibraryImporter.serialise(next));await writer.close()}catch(e){await writer.abort().catch(()=>{});throw e}
-  libraryState=next;data=next.albums;window.MUSIC_LIBRARY=next;
-  refreshMetadata();filter();pendingImport=null;$('importActions').hidden=true;
-  importStatus('Library saved. The updated collection is now displayed. Existing cover files have not been changed.');
- }catch(e){
-  if(e.name==='AbortError')importStatus('Save cancelled. Your library is unchanged.');
-  else importStatus((e.message||'Unable to save directly.')+' You can use Download albums.js instead.',true);
- }finally{toggleImportBusy(false)}
-};
-$('importDownload').onclick=()=>{
- if(!pendingImport||savingImport)return;
- const blob=new Blob([LibraryImporter.serialise(pendingImport.state)],{type:'text/javascript;charset=utf-8'});
- const url=URL.createObjectURL(blob),link=elem('a');link.href=url;link.download='albums.js';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
- importStatus('Download requested. Move albums.js into the website folder, replacing the existing file, then refresh the page. Your cover files stay in place.');
-};
 refreshMetadata();route();
 </script>
 </body>

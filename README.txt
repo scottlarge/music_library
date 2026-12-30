@@ -34,7 +34,7 @@ when filters change. Use Pick another album to draw a different release
 when more than one is eligible. It will not immediately repeat the same
 entry unless there is only one qualifying release.
 
-UPDATING FROM GOOGLE SHEETS (RECOMMENDED)
+UPDATING FROM GOOGLE SHEETS
 ----------------------------------------
 The Google Sheet is only accessed when requested. Normal browsing still
 uses index.html and albums.js directly, without a web server or internet.
@@ -72,25 +72,15 @@ Each time you update:
 
 The selected Google Sheet must contain a Music Library tab with the original
 collection headers. An optional Drive Links tab and/or Google Drive column
-is processed as in the Excel import. Google Sheets formulas are read as
+is processed automatically. Google Sheets formulas are read as
 evaluated values. For links, use full URL values rather than custom hyperlink
 label text. You can disconnect the locally saved Google session in the updater,
 and revoke the app's access from your Google Account if desired.
 
-UPDATING THE COLLECTION FROM EXCEL (ALTERNATIVE)
------------------------------------------------
-1. Click Update library in the website and select your updated .xlsx file.
-2. Review the preview of added, changed, removed and restored releases.
-3. Click Save updated library and choose the folder containing the current
-   index.html and albums.js. Chrome/Edge may ask for permission to write.
-   The collection updates immediately. The file is saved for future visits.
-   If direct saving is unavailable, choose Download albums.js and manually
-   replace albums.js in the same folder, then refresh the website.
-
-The import is entirely local and requires a modern browser with ZIP deflate
-support. It reads the Music Library tab (artist, album, tracks and the original
-format columns, marking owned formats with P). Blank footer rows are ignored.
-Rows absent from the updated workbook are removed from the displayed library;
+The website is for browsing only. Use the separate Google Sheet updater to
+update the collection. Owned formats are marked P and blank footer rows
+are ignored.
+Rows absent from the updated Google Sheet are removed from the displayed library;
 the cover files are never deleted. Matching artist/title pairs retain their
 IDs and artwork even when the spreadsheet is sorted. Changed titles/artists
 are treated as new releases. A previously removed release that is added back
@@ -98,18 +88,16 @@ can reuse its original ID. Run the cover downloader for any new releases.
 
 GOOGLE DRIVE LINKS
 ------------------
-Export your Google Drive album folders to a sheet named Drive Links with
-the headers Artist, Album, Google Drive. Download it as an .xlsx workbook
-from Google Sheets. In Excel, copy that tab into your main Music Library.xlsx
-workbook and keep the name Drive Links. Save the workbook, then use Update
-library on the website. The import matches artist and album names (ignoring
+Export your Google Drive album folders to a tab named Drive Links in your
+Google Sheet with the headers Artist, Album, Google Drive. Run the separate
+Google Sheet updater. The import matches artist and album names (ignoring
 capitalisation and whitespace differences) and makes the Digital format
 badge clickable for releases with a unique valid matching URL. It opens
 Google Drive in a new tab. Ambiguous
 matches are not guessed. For manual corrections, add a Google Drive column
 to the Music Library tab and paste the HTTPS Drive URL there; this overrides
 the matching Drive Links tab record. Existing links are retained when the
-workbook has neither links source. Neither the spreadsheet import nor the
+Google Sheet has neither links source. Neither the Google Sheet updater nor the
 website changes Google Drive sharing permissions. Opening a Drive link
 requires internet access and your existing Google account permissions.
 
