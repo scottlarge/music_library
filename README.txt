@@ -133,8 +133,14 @@ For the entire collection, run:
 It respects a conservative API request cadence. A full collection could take
 hours, depending on the remote services, and some titles may have no exact
 match or artwork. Ctrl+C stops the process; rerun it to resume. Already
-downloaded covers are skipped. Temporary errors are retried on subsequent
-runs; to retry records without a match or cover, use --retry-missing.
+downloaded covers are skipped. Temporary HTTP/network errors are retried
+with increasing delays, respecting Retry-After. After three consecutive
+album failures it pauses (starting at 60 seconds, increasing up to five
+minutes, or longer if the service requests it), then continues automatically.
+Temporary failures are queued for automatic retry after the initial pass,
+with a growing delay between passes, until they resolve or you press Ctrl+C.
+Other errors are recorded for subsequent runs; to retry records without a
+match or cover, use --retry-missing.
 You can also restrict downloads to a particular artist:
 
   node download-covers.mjs --artist "Nirvana"
